@@ -1,0 +1,5 @@
+{
+  "name": "LuxeStay Manager",
+  "description": "A comprehensive hotel management system for tracking room assignments, expenses, and real-time room status.",
+  "requestFramePermissions": []
+}

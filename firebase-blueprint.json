@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "Room": {
+      "title": "Room",
+      "description": "Represents a hotel room",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Room number (1-15, A-D)" },
+        "status": { "type": "string", "enum": ["available", "occupied", "cleaning", "maintenance"] },
+        "type": { "type": "string", "enum": ["single", "double", "suite"] },
+        "pricePerNight": { "type": "number" },
+        "currentStayId": { "type": "string", "description": "Reference to the active stay" }
+      },
+      "required": ["id", "status", "type", "pricePerNight"]
+    },
+    "Stay": {
+      "title": "Stay",
+      "description": "Represents a client's stay in a room",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "roomId": { "type": "string" },
+        "clientName": { "type": "string" },
+        "clientIdImage": { "type": "string", "description": "Cloudinary URL for ID image" },
+        "checkInDate": { "type": "string", "format": "date-time" },
+        "checkOutDate": { "type": "string", "format": "date-time" },
+        "duration": { "type": "number", "description": "Number of nights" },
+        "totalPrice": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "completed", "cancelled"] },
+        "paid": { "type": "boolean" }
+      },
+      "required": ["roomId", "clientName", "checkInDate", "duration", "totalPrice"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Daily hotel expenses",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "description": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["description", "amount", "date"]
+    },
+    "Log": {
+      "title": "Log",
+      "description": "System activity logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" }
+      },
+      "required": ["action", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": { "schema": "Room", "description": "Hotel rooms" },
+    "/stays/{stayId}": { "schema": "Stay", "description": "Client stays" },
+    "/expenses/{expenseId}": { "schema": "Expense", "description": "Hotel expenses" },
+    "/logs/{logId}": { "schema": "Log", "description": "Activity history" }
+  }
+}
