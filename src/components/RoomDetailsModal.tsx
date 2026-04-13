@@ -15,6 +15,7 @@ import { cn, formatCurrency } from '../lib/utils';
 import { addDoc, collection, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { toast } from 'sonner';
+import { handleFirestoreError, OperationType } from '../lib/firestore-utils';
 
 interface RoomDetailsModalProps {
   room: Room;
@@ -24,6 +25,7 @@ interface RoomDetailsModalProps {
 export default function RoomDetailsModal({ room, onClose }: RoomDetailsModalProps) {
   const [isAssigning, setIsAssigning] = useState(false);
   const [clientName, setClientName] = useState('');
+  const [clientIdImage, setClientIdImage] = useState('');
   const [duration, setDuration] = useState(1);
   const [paid, setPaid] = useState(false);
 
@@ -33,6 +35,7 @@ export default function RoomDetailsModal({ room, onClose }: RoomDetailsModalProp
       const stayData = {
         roomId: room.id,
         clientName,
+        clientIdImage,
         duration: Number(duration),
         totalPrice: room.pricePerNight * Number(duration),
         checkInDate: new Date().toISOString(),
@@ -56,8 +59,7 @@ export default function RoomDetailsModal({ room, onClose }: RoomDetailsModalProp
       toast.success(`Room ${room.id} assigned successfully!`);
       onClose();
     } catch (error) {
-      console.error(error);
-      toast.error('Failed to assign room.');
+      handleFirestoreError(error, OperationType.WRITE, `stays/rooms/${room.id}`);
     }
   };
 
@@ -84,8 +86,7 @@ export default function RoomDetailsModal({ room, onClose }: RoomDetailsModalProp
       toast.success(`Checkout completed for Room ${room.id}. Status set to Cleaning.`);
       onClose();
     } catch (error) {
-      console.error(error);
-      toast.error('Failed to complete checkout.');
+      handleFirestoreError(error, OperationType.WRITE, `stays/rooms/${room.id}/checkout`);
     }
   };
 
@@ -97,8 +98,7 @@ export default function RoomDetailsModal({ room, onClose }: RoomDetailsModalProp
       toast.success(`Room ${room.id} status updated to ${newStatus}`);
       onClose();
     } catch (error) {
-      console.error(error);
-      toast.error('Failed to update status.');
+      handleFirestoreError(error, OperationType.UPDATE, `rooms/${room.id}`);
     }
   };
 
@@ -188,6 +188,20 @@ export default function RoomDetailsModal({ room, onClose }: RoomDetailsModalProp
                       value={clientName}
                       onChange={(e) => setClientName(e.target.value)}
                       placeholder="John Doe"
+                      className="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-bold text-gray-700">Client ID Image URL (Cloudinary)</label>
+                  <div className="relative">
+                    <Camera className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input 
+                      type="url" 
+                      value={clientIdImage}
+                      onChange={(e) => setClientIdImage(e.target.value)}
+                      placeholder="https://res.cloudinary.com/..."
                       className="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
                     />
                   </div>

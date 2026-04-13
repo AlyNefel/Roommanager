@@ -16,6 +16,7 @@ import { cn } from '../lib/utils';
 interface SidebarProps {
   activeSection: string;
   setActiveSection: (section: string) => void;
+  user: any;
 }
 
 const menuItems = [
@@ -27,7 +28,12 @@ const menuItems = [
   { id: 'invoices', label: 'Invoices', icon: Receipt },
 ];
 
-export default function Sidebar({ activeSection, setActiveSection }: SidebarProps) {
+export default function Sidebar({ activeSection, setActiveSection, user }: SidebarProps) {
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    window.location.reload();
+  };
+
   return (
     <aside className="w-64 bg-sidebar text-sidebar-foreground flex flex-col h-screen sticky top-0">
       <div className="p-6 flex items-center gap-3 border-b border-sidebar-accent">
@@ -59,11 +65,16 @@ export default function Sidebar({ activeSection, setActiveSection }: SidebarProp
       </nav>
       
       <div className="p-4 border-t border-sidebar-accent">
-        <div className="bg-sidebar-accent/50 p-4 rounded-xl mb-4">
-          <p className="text-xs text-gray-500 uppercase font-bold tracking-wider mb-1">Logged in as</p>
-          <p className="text-sm font-medium truncate">aliessoudani412@gmail.com</p>
-        </div>
-        <button className="w-full flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-red-400 hover:bg-red-400/10 rounded-xl transition-all">
+        {user && (
+          <div className="bg-sidebar-accent/50 p-4 rounded-xl mb-4">
+            <p className="text-xs text-gray-500 uppercase font-bold tracking-wider mb-1">Logged in as</p>
+            <p className="text-sm font-medium truncate">{user.email}</p>
+          </div>
+        )}
+        <button 
+          onClick={handleLogout}
+          className="w-full flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-red-400 hover:bg-red-400/10 rounded-xl transition-all"
+        >
           <LogOut className="w-5 h-5" />
           <span className="font-medium">Sign Out</span>
         </button>

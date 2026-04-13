@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { cn, formatCurrency } from '../lib/utils';
 import { Room } from '../types';
+import AddRoomModal from './AddRoomModal';
 
 interface RoomsGridProps {
   rooms: Room[];
@@ -21,6 +22,7 @@ interface RoomsGridProps {
 export default function RoomsGrid({ rooms, onRoomClick }: RoomsGridProps) {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [isAddingRoom, setIsAddingRoom] = useState(false);
 
   const filteredRooms = rooms.filter(room => {
     const matchesFilter = filter === 'all' || room.status === filter;
@@ -47,7 +49,10 @@ export default function RoomsGrid({ rooms, onRoomClick }: RoomsGridProps) {
               className="pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all w-64"
             />
           </div>
-          <button className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-blue-700 transition-all shadow-lg shadow-blue-900/10">
+          <button 
+            onClick={() => setIsAddingRoom(true)}
+            className="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-blue-700 transition-all shadow-lg shadow-blue-900/10"
+          >
             <Plus className="w-4 h-4" />
             Add Room
           </button>
@@ -76,6 +81,10 @@ export default function RoomsGrid({ rooms, onRoomClick }: RoomsGridProps) {
           <RoomCard key={room.id} room={room} onClick={() => onRoomClick(room)} />
         ))}
       </div>
+
+      {isAddingRoom && (
+        <AddRoomModal onClose={() => setIsAddingRoom(false)} />
+      )}
     </div>
   );
 }

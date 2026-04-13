@@ -5,11 +5,12 @@ import {
   query, 
   orderBy,
   addDoc,
+  setDoc, 
+  doc, 
+  getDoc, 
   serverTimestamp
 } from 'firebase/firestore';
-import { db, auth } from './firebase';
-import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
-import { setDoc, doc, getDoc } from 'firebase/firestore';
+import { db } from './firebase';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import RoomsGrid from './components/RoomsGrid';
@@ -17,10 +18,14 @@ import RoomDetailsModal from './components/RoomDetailsModal';
 import Expenses from './components/Expenses';
 import HistoryLogs from './components/HistoryLogs';
 import Invoices from './components/Invoices';
+import ClientsList from './components/ClientsList';
 import { Room, Stay, Expense, Log } from './types';
 import { seedRooms } from './lib/seed';
 import { Toaster, toast } from 'sonner';
 import { Hotel, Loader2 } from 'lucide-react';
+import { handleFirestoreError, OperationType } from './lib/firestore-utils';
+import AuthScreen from './components/AuthScreen';
+import { authApi } from './lib/api';
 
 export default function App() {
   const [user, setUser] = useState<any>(null);
@@ -34,24 +39,27 @@ export default function App() {
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setUser(user);
-      setLoading(false);
-      if (user) {
-        // Ensure user document exists
-        const userRef = doc(db, 'users', user.uid);
-        const userSnap = await getDoc(userRef);
-        if (!userSnap.exists()) {
-          await setDoc(userRef, {
-            email: user.email,
-            role: user.email === 'aliessoudani412@gmail.com' ? 'admin' : 'user',
-            createdAt: serverTimestamp()
-          });
-        }
-        seedRooms();
+    const checkAuth = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        setLoading(false);
+        return;
       }
-    });
-    return () => unsubscribe();
+
+      try {
+        const userData = await authApi.me();
+        setUser(userData);
+        if (userData.email === 'aliessoudani412@gmail.com') {
+          seedRooms();
+        }
+      } catch (error) {
+        localStorage.removeItem('token');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkAuth();
   }, []);
 
   useEffect(() => {
@@ -69,18 +77,26 @@ export default function App() {
         return aNum - bNum;
       });
       setRooms(roomsData);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'rooms');
     });
 
     const unsubStays = onSnapshot(collection(db, 'stays'), (snapshot) => {
       setStays(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Stay)));
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'stays');
     });
 
     const unsubExpenses = onSnapshot(collection(db, 'expenses'), (snapshot) => {
       setExpenses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense)));
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'expenses');
     });
 
     const unsubLogs = onSnapshot(query(collection(db, 'logs'), orderBy('timestamp', 'desc')), (snapshot) => {
       setLogs(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Log)));
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'logs');
     });
 
     return () => {
@@ -90,17 +106,6 @@ export default function App() {
       unsubLogs();
     };
   }, [user]);
-
-  const handleLogin = async () => {
-    try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-      toast.success('Successfully logged in!');
-    } catch (error) {
-      console.error(error);
-      toast.error('Failed to login. Please try again.');
-    }
-  };
 
   if (loading) {
     return (
@@ -114,35 +119,18 @@ export default function App() {
   }
 
   if (!user) {
-    return (
-      <div className="h-screen w-full flex items-center justify-center bg-gray-50 p-6">
-        <div className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-gray-100 p-10 text-center">
-          <div className="bg-blue-600 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-200">
-            <Hotel className="w-10 h-10 text-white" />
-          </div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">LuxeStay Manager</h1>
-          <p className="text-gray-500 mb-8">Please sign in to manage your hotel operations.</p>
-          <button 
-            onClick={handleLogin}
-            className="w-full bg-white border-2 border-gray-100 hover:border-blue-200 hover:bg-blue-50 text-gray-700 font-bold py-4 px-6 rounded-2xl flex items-center justify-center gap-3 transition-all duration-300"
-          >
-            <img src="https://www.google.com/favicon.ico" className="w-5 h-5" alt="Google" />
-            Sign in with Google
-          </button>
-        </div>
-      </div>
-    );
+    return <AuthScreen onLoginSuccess={(user) => setUser(user)} />;
   }
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <Sidebar activeSection={activeSection} setActiveSection={setActiveSection} />
+      <Sidebar activeSection={activeSection} setActiveSection={setActiveSection} user={user} />
       
       <main className="flex-1 p-8 overflow-y-auto">
         <div className="max-w-7xl mx-auto">
           {activeSection === 'dashboard' && <Dashboard rooms={rooms} stays={stays} expenses={expenses} />}
           {activeSection === 'rooms' && <RoomsGrid rooms={rooms} onRoomClick={(room) => setSelectedRoom(room)} />}
-          {activeSection === 'clients' && <div className="p-12 text-center text-gray-400">Clients Management (Coming Soon)</div>}
+          {activeSection === 'clients' && <ClientsList stays={stays} />}
           {activeSection === 'expenses' && <Expenses expenses={expenses} />}
           {activeSection === 'history' && <HistoryLogs logs={logs} />}
           {activeSection === 'invoices' && <Invoices stays={stays} rooms={rooms} />}
